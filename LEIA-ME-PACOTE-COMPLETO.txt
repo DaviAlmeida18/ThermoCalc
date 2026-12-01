@@ -1,0 +1,10 @@
+THERMOCALC - PACOTE COMPLETO COM DEPENDENCIAS
+
+Este pacote inclui o codigo-fonte, node_modules e dist.
+
+Para iniciar no Windows 11 24H2:
+1. Extraia a pasta inteira para um caminho com permissao de escrita, por exemplo C:\ThermoCalc.
+2. Clique duas vezes em INICIAR-THERMOCALC.bat.
+
+Como node_modules ja esta incluido, o BAT nao deve executar npm install.
+A pasta dist contem a compilacao gerada mais recentemente.
