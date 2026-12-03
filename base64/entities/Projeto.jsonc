@@ -1,0 +1,96 @@
+{
+  "name": "Projeto",
+  "type": "object",
+  "properties": {
+    "nome": {
+      "type": "string",
+      "description": "Nome do projeto"
+    },
+    "descricao": {
+      "type": "string",
+      "description": "Descri\u00e7\u00e3o do projeto"
+    },
+    "location": {
+      "type": "object",
+      "properties": {
+        "latitude": {
+          "type": "number"
+        },
+        "longitude": {
+          "type": "number"
+        }
+      }
+    },
+    "geometria": {
+      "type": "object",
+      "properties": {
+        "comprimento": {
+          "type": "number"
+        },
+        "largura": {
+          "type": "number"
+        },
+        "altura": {
+          "type": "number"
+        }
+      }
+    },
+    "paredes": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "teto": {
+      "type": "object"
+    },
+    "piso": {
+      "type": "object"
+    },
+    "janelas": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "ocupacao": {
+      "type": "object"
+    },
+    "temperaturaConforto": {
+      "type": "number"
+    },
+    "operatingSchedule": {
+      "type": "object"
+    },
+    "savedScenarios": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "savedBinScenarios": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "addedEquipments": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "resultados": {
+      "type": "object"
+    },
+    "annualResults": {
+      "type": "object"
+    },
+    "binHoursData": {
+      "type": "object"
+    }
+  },
+  "required": [
+    "nome"
+  ]
+}

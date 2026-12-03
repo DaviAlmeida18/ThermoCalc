@@ -14,16 +14,16 @@ export function generateYearlyClimateData(latitude) {
  * Filtra horas de operação do ar-condicionado
  */
 export function filterOperatingHours(climateData, operatingSchedule) {
-  const { horaInicio = 0, horaFim = 23, diasSemana = [0, 1, 2, 3, 4, 5, 6] } = operatingSchedule || {};
+  const { horaInicio = 0, horaFim = 24, diasSemana = [0, 1, 2, 3, 4, 5, 6], mesesAtivos = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] } = operatingSchedule || {};
   
   return climateData.filter(d => {
     const date = new Date(Date.UTC(d.year || 2011, d.month || 0, (d.day || 0) + 1));
     const dayOfWeek = Number.isInteger(d.dayOfWeek) ? d.dayOfWeek : date.getUTCDay();
     const isOperatingDay = diasSemana.includes(dayOfWeek);
     const isOperatingHour = horaInicio <= horaFim
-      ? d.hour >= horaInicio && d.hour <= horaFim
-      : d.hour >= horaInicio || d.hour <= horaFim;
-    return isOperatingDay && isOperatingHour;
+      ? d.hour >= horaInicio && d.hour < horaFim
+      : d.hour >= horaInicio || d.hour < horaFim;
+    return isOperatingDay && isOperatingHour && mesesAtivos.includes(Number(d.month ?? date.getUTCMonth()) + 1);
   });
 }
 

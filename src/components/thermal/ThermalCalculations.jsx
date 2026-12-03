@@ -121,13 +121,16 @@ export function calculateEquipmentLoad(power) {
 /**
  * Calcula radiação em uma fachada específica usando dados PVGIS
  */
-export function calculateFacadeRadiation(pvgisData, orientation) {
+export function calculateFacadeRadiation(pvgisData, orientation, { directBeam = true } = {}) {
   if (!pvgisData) return 0;
 
   // Séries orientadas podem ser anexadas pelo serviço PVGIS como W/m².
   const oriented = pvgisData.radiation_by_orientation?.[orientation]
     ?? pvgisData.solar_by_orientation?.[orientation];
-  if (Number.isFinite(Number(oriented))) return Math.max(0, Number(oriented));
+  // Uma série orientada representa o total na fachada. Ela só é usada quando
+  // a parede recebe o feixe direto; para uma parede sombreada não se deve
+  // reutilizar esse total como se houvesse sol direto.
+  if (directBeam && Number.isFinite(Number(oriented))) return Math.max(0, Number(oriented));
 
   if (!Number.isFinite(Number(pvgisData.radiation_horizontal))) return 0;
   
@@ -165,7 +168,12 @@ export function calculateFacadeRadiation(pvgisData, orientation) {
   
   // Fallback isotrópico aproximado para TMY horizontal. O resultado é marcado
   // no memorial como aproximação, nunca como irradiância PVGIS orientada.
-  return Math.max(0, (directRadiation * factors.direct + diffuseRadiation * factors.diffuse) * hourFactor);
+  // Parede sem incidência direta ainda pode receber parcela difusa do céu.
+  // Não atribuímos o feixe direto nesse caso; isso evita tratar sombra como
+  // ausência total de radiação e também evita superestimar a carga.
+  const beam = directBeam ? directRadiation * factors.direct * hourFactor : 0;
+  const diffuse = diffuseRadiation * factors.diffuse;
+  return Math.max(0, beam + diffuse);
 }
 
 export function calculateVentilationComponents(airFlowRate, externalTemp, externalHumidity, internalTemp, internalHumidity) {
@@ -199,10 +207,13 @@ export function calculateHourlyThermalLoad(params) {
   const tempExterna = pvgisData.temperature;
   const deltaT = tempExterna - temperaturaConforto;
 
-  const resultado = {
-    hora: pvgisData.hour,
-    dia: pvgisData.day,
-    temperaturaExterna: tempExterna,
+    const resultado = {
+      hora: pvgisData.hour,
+      dia: pvgisData.day,
+      mes: pvgisData.month,
+      ano: pvgisData.year,
+      diaSemana: pvgisData.dayOfWeek,
+      temperaturaExterna: tempExterna,
     radiacaoHorizontal: pvgisData.radiation_horizontal,
     deltaT,
     cargas: {
@@ -233,9 +244,8 @@ export function calculateHourlyThermalLoad(params) {
     const absorptance = finish.absorptance;
     
     // Radiação na fachada
-    const facadeRadiation = parede.incidencia_solar 
-      ? calculateFacadeRadiation(pvgisData, parede.orientacao)
-      : 0;
+    const recebeSolDireto = Boolean(parede.incidencia_solar);
+    const facadeRadiation = calculateFacadeRadiation(pvgisData, parede.orientacao, { directBeam: recebeSolDireto });
     
     // Temperatura Sol-Ar
     const tempSolAr = calculateSolAirTemperature(tempExterna, facadeRadiation, absorptance);
@@ -251,6 +261,7 @@ export function calculateHourlyThermalLoad(params) {
       uValue,
       absorptance,
       area: parede.area,
+      incidenciaSolarDireta: recebeSolDireto,
       radiacaoIncidente: Math.round(facadeRadiation),
       tempSolAr: Math.round(tempSolAr * 10) / 10,
       deltaT: Math.round(deltaTPared * 10) / 10,

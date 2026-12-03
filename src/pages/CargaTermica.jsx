@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Progress } from "@/components/ui/progress";
-import { Calculator, Calendar, FileSpreadsheet, TrendingUp, FileDown, CloudDownload } from "lucide-react";
+import { Calculator, Calendar, FileSpreadsheet, TrendingUp, CloudDownload } from "lucide-react";
 import ScheduleAndLocation from '../components/thermal/ScheduleAndLocation';
 import EnvironmentForm from '../components/thermal/EnvironmentForm';
 import ResultsPanel from '../components/thermal/ResultsPanel';
@@ -12,13 +12,13 @@ import BinHoursTable from '../components/thermal/BinHoursTable';
 import MonthlyChart from '../components/thermal/MonthlyChart';
 import { calculatePeriodThermalLoad } from '../components/thermal/ThermalCalculations';
 import { calculateAnnualThermalLoad } from '../components/thermal/AnnualCalculation';
-import { calculateBinHours } from '../components/thermal/BinHoursCalculator';
+import { calculateBinHours, filterOperatingHours } from '../components/thermal/BinHoursCalculator';
 import ExportClimateData from '../components/thermal/ExportClimateData';
 import CalculationMemorial from '../components/thermal/CalculationMemorial';
 import SelecaoEquipamento from '../components/thermal/SelecaoEquipamento';
 import ISO16358Calculator from '../components/thermal/ISO16358Calculator';
-import CodeExporter from '../components/thermal/CodeExporter';
-import MigrationPrompt from '../components/thermal/MigrationPrompt';
+import RelatorioFinalSimulacao from '../components/thermal/RelatorioFinalSimulacao';
+import ExportTabPdfButton from '../components/thermal/ExportTabPdfButton';
 import TMYDataUploader from '../components/thermal/TMYDataUploader';
 import { Save, Trash2, Eye, ArrowLeft } from "lucide-react";
 import { Input } from "@/components/ui/input";
@@ -143,9 +143,11 @@ export default function CargaTermica() {
 
   const getCalculationParams = () => ({
     geometria,
+    // Cada parede controla sua própria exposição solar. O fallback true preserva
+    // projetos antigos que ainda não possuíam o campo incidencia_solar.
     paredes: paredes.map(p => ({
       ...p,
-      incidencia_solar: selectedFaces.includes(p.orientacao)
+      incidencia_solar: p.incidencia_solar !== false
     })),
     teto,
     piso,
@@ -164,6 +166,7 @@ export default function CargaTermica() {
     try {
       const valoresOrientados = new Set([
         ...selectedFaces,
+        ...paredes.map((parede) => parede.orientacao).filter(Boolean),
         ...janelas.map((janela) => janela.orientacao).filter(Boolean)
       ]);
       const orientacoes = ORIENTATIONS.filter((orientacao) => valoresOrientados.has(orientacao.value));
@@ -228,7 +231,7 @@ export default function CargaTermica() {
           const dayData = sourceData.filter(d => 
             d.day === currentDay && 
             d.hour >= horaInicio && 
-            d.hour <= horaFim
+            d.hour < horaFim
           ).map(d => ({
             ...d,
             day: startDay + i // Mantém sequência de dias real
@@ -241,7 +244,7 @@ export default function CargaTermica() {
           d.day >= startDay && 
           d.day <= endDay && 
           d.hour >= horaInicio && 
-          d.hour <= horaFim
+          d.hour < horaFim
         );
       }
 
@@ -277,11 +280,7 @@ export default function CargaTermica() {
       setClimateData(annualData.pvgisData || []);
       
       // Também define resultados diários com dados completos
-      const horaInicio = operatingSchedule.horaInicio;
-      const horaFim = operatingSchedule.horaFim;
-      const periodData = annualData.pvgisData.filter(d => 
-        d.hour >= horaInicio && d.hour <= horaFim
-      );
+      const periodData = filterOperatingHours(annualData.pvgisData, operatingSchedule);
       const resultado = calculatePeriodThermalLoad(getCalculationParams(), periodData);
       setResultados(resultado);
       
@@ -289,15 +288,7 @@ export default function CargaTermica() {
       const climateDataForBin = annualData.pvgisData || [];
       
       // Filtra apenas horas de operação do AC
-      const operatingHoursData = climateDataForBin.filter(h => {
-        const date = new Date(Date.UTC(h.year || 2011, h.month || 0, (h.day || 0) + 1));
-        const dayOfWeek = date.getUTCDay();
-        const mesesAtivos = operatingSchedule.mesesAtivos || [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
-        return operatingSchedule.diasSemana.includes(dayOfWeek) &&
-               h.hour >= operatingSchedule.horaInicio &&
-               h.hour <= operatingSchedule.horaFim &&
-               mesesAtivos.includes((h.month || 0) + 1);
-      });
+      const operatingHoursData = filterOperatingHours(climateDataForBin, operatingSchedule);
       
       const binHours = calculateBinHours(operatingHoursData, 1, temperaturaConforto);
       setBinHoursData(binHours);
@@ -350,20 +341,20 @@ export default function CargaTermica() {
       return;
     }
     
-    const scenario = {
-      id: Date.now(),
-      name: scenarioName,
-      timestamp: new Date().toLocaleString('pt-BR'),
-      location,
-      geometria,
-      paredes,
-      teto,
-      piso,
-      janelas,
-      ocupacao,
-      temperaturaConforto,
-      operatingSchedule,
-      resultados
+      const scenario = {
+        id: Date.now(),
+        name: scenarioName,
+        timestamp: new Date().toLocaleString('pt-BR'),
+        location,
+        geometria,
+        paredes,
+        teto,
+        piso,
+        janelas,
+        ocupacao,
+        temperaturaConforto,
+        operatingSchedule,
+        resultados
     };
     
     const newScenarios = [...savedScenarios, scenario];
@@ -402,14 +393,15 @@ export default function CargaTermica() {
       return;
     }
     
-    const scenario = {
-      id: Date.now(),
-      name: scenarioName,
-      timestamp: new Date().toLocaleString('pt-BR'),
-      location,
-      operatingSchedule,
-      binHoursData,
-      annualResults
+      const scenario = {
+        id: Date.now(),
+        name: scenarioName,
+        timestamp: new Date().toLocaleString('pt-BR'),
+        location,
+        operatingSchedule,
+        temperaturaConforto,
+        binHoursData,
+        annualResults
     };
     
     const newBinScenarios = [...savedBinScenarios, scenario];
@@ -483,9 +475,9 @@ export default function CargaTermica() {
                 <TrendingUp className="w-4 h-4 mr-2" />
                 Performance Sazonal
               </TabsTrigger>
-              <TabsTrigger value="codigo" className="data-[state=active]:bg-white data-[state=active]:text-orange-600">
-                <FileDown className="w-4 h-4 mr-2" />
-                Exportar Código
+              <TabsTrigger value="relatorio" className="data-[state=active]:bg-white data-[state=active]:text-orange-600">
+                <FileSpreadsheet className="w-4 h-4 mr-2" />
+                Relatório Final
               </TabsTrigger>
             </TabsList>
           </Tabs>
@@ -520,6 +512,7 @@ export default function CargaTermica() {
         <Tabs value={activeTab} onValueChange={setActiveTab}>
           {/* CÁLCULO DETALHADO (UNIFICADO) */}
           <TabsContent value="detalhado" className="space-y-4 mt-0">
+            <div className="flex justify-end print:hidden"><ExportTabPdfButton tabName="Cálculo detalhado" /></div>
             {/* Cenários Salvos */}
             {savedScenarios.length > 0 && (
               <Card>
@@ -700,6 +693,7 @@ export default function CargaTermica() {
 
           {/* SELEÇÃO DE EQUIPAMENTO */}
           <TabsContent value="equipamento" className="space-y-4 mt-0">
+            <div className="flex justify-end print:hidden"><ExportTabPdfButton tabName="Seleção de equipamento" /></div>
             <SelecaoEquipamento 
               onSelectEquipment={setSelectedAirConditioner}
               addedEquipments={addedEquipments}
@@ -709,7 +703,8 @@ export default function CargaTermica() {
 
           {/* PERFORMANCE SAZONAL */}
           <TabsContent value="performance" className="space-y-4 mt-0">
-            <ISO16358Calculator 
+            <div className="flex justify-end print:hidden"><ExportTabPdfButton tabName="Performance sazonal" /></div>
+            <ISO16358Calculator
               addedEquipments={addedEquipments}
               savedBinScenarios={savedBinScenarios}
               savedScenarios={savedScenarios}
@@ -720,14 +715,31 @@ export default function CargaTermica() {
             />
           </TabsContent>
 
-          {/* EXPORTAR CÓDIGO */}
-          <TabsContent value="codigo" className="space-y-4 mt-0">
-            <MigrationPrompt />
-            <CodeExporter />
+          {/* RELATÓRIO FINAL */}
+          <TabsContent value="relatorio" className="space-y-4 mt-0">
+            <RelatorioFinalSimulacao
+              projeto={projeto}
+              location={location}
+              geometria={geometria}
+              paredes={paredes}
+              teto={teto}
+              piso={piso}
+              janelas={janelas}
+              ocupacao={ocupacao}
+              temperaturaConforto={temperaturaConforto}
+              operatingSchedule={operatingSchedule}
+              resultados={resultados}
+              annualResults={annualResults}
+              binHoursData={binHoursData}
+              addedEquipments={addedEquipments}
+              savedCalculations={savedCalculations}
+              climateData={climateData}
+            />
           </TabsContent>
 
           {/* BIN HOURS */}
           <TabsContent value="bin" className="space-y-4 mt-0">
+            <div className="flex justify-end print:hidden"><ExportTabPdfButton tabName="BIN Hours" /></div>
             {/* Cenários BIN Salvos */}
             {savedBinScenarios.length > 0 && (
               <Card>

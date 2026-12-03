@@ -150,7 +150,7 @@ export default function EnvironmentForm({
               const selectedMaterial = WALL_MATERIALS[parede.material];
               return (
                 <div key={idx} className="bg-gray-50 p-3 rounded border">
-                  <div className="grid grid-cols-5 gap-2 items-end">
+                  <div className="grid grid-cols-6 gap-2 items-end">
                     <div>
                       <Label className="text-xs">Orientação</Label>
                       <Select value={parede.orientacao} onValueChange={(v) => updateParede(idx, 'orientacao', v)}>
@@ -205,6 +205,16 @@ export default function EnvironmentForm({
                         className="h-8 text-xs"
                       />
                     </div>
+                    <div className="flex items-center gap-2 pb-1">
+                      <Checkbox
+                        id={`parede-incidencia-${idx}`}
+                        checked={parede.incidencia_solar !== false}
+                        onCheckedChange={(checked) => updateParede(idx, 'incidencia_solar', checked === true)}
+                      />
+                      <Label htmlFor={`parede-incidencia-${idx}`} className="text-xs leading-tight cursor-pointer">
+                        Sol direto
+                      </Label>
+                    </div>
                     <Button size="sm" variant="ghost" onClick={() => removeParede(idx)} className="h-8 w-8 p-0">
                       <Trash2 className="w-4 h-4 text-red-500" />
                     </Button>
@@ -230,6 +240,9 @@ export default function EnvironmentForm({
             {paredes.length === 0 && (
               <p className="text-xs text-gray-400 text-center py-2">Nenhuma parede adicionada</p>
             )}
+            <p className="text-xs text-gray-500">
+              Marque “Sol direto” somente nas paredes que recebem feixe solar direto. Paredes desmarcadas ainda consideram a parcela difusa da radiação.
+            </p>
           </div>
         </div>
 

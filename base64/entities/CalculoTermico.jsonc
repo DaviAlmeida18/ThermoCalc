@@ -1,0 +1,145 @@
+{
+  "name": "CalculoTermico",
+  "type": "object",
+  "properties": {
+    "nome_projeto": {
+      "type": "string",
+      "description": "Nome do projeto/c\u00f4modo"
+    },
+    "latitude": {
+      "type": "number"
+    },
+    "longitude": {
+      "type": "number"
+    },
+    "data_inicio": {
+      "type": "string",
+      "format": "date"
+    },
+    "data_fim": {
+      "type": "string",
+      "format": "date"
+    },
+    "hora_inicio": {
+      "type": "string"
+    },
+    "hora_fim": {
+      "type": "string"
+    },
+    "geometria": {
+      "type": "object",
+      "properties": {
+        "comprimento": {
+          "type": "number"
+        },
+        "largura": {
+          "type": "number"
+        },
+        "altura": {
+          "type": "number"
+        }
+      }
+    },
+    "paredes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "orientacao": {
+            "type": "string"
+          },
+          "material": {
+            "type": "string"
+          },
+          "acabamento": {
+            "type": "string"
+          },
+          "area": {
+            "type": "number"
+          },
+          "incidencia_solar": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "teto": {
+      "type": "object",
+      "properties": {
+        "material": {
+          "type": "string"
+        },
+        "acabamento": {
+          "type": "string"
+        },
+        "area": {
+          "type": "number"
+        }
+      }
+    },
+    "piso": {
+      "type": "object",
+      "properties": {
+        "material": {
+          "type": "string"
+        },
+        "acabamento": {
+          "type": "string"
+        },
+        "area": {
+          "type": "number"
+        }
+      }
+    },
+    "janelas": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "orientacao": {
+            "type": "string"
+          },
+          "tipo_vidro": {
+            "type": "string"
+          },
+          "largura": {
+            "type": "number"
+          },
+          "altura": {
+            "type": "number"
+          },
+          "area": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "ocupacao": {
+      "type": "object",
+      "properties": {
+        "renovacoes_ar": {
+          "type": "number"
+        },
+        "numero_pessoas": {
+          "type": "number"
+        },
+        "potencia_iluminacao": {
+          "type": "number"
+        },
+        "potencia_equipamentos": {
+          "type": "number"
+        }
+      }
+    },
+    "temperatura_conforto": {
+      "type": "number"
+    },
+    "resultados": {
+      "type": "object"
+    }
+  },
+  "required": [
+    "latitude",
+    "longitude"
+  ]
+}

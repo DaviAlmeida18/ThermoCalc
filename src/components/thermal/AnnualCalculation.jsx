@@ -105,7 +105,7 @@ export async function calculateAnnualThermalLoad(params, latitude, longitude, pr
 export function filterByOperatingSchedule(annualData, schedule) {
   const {
     horaInicio = 0,
-    horaFim = 23,
+    horaFim = 24,
     diasSemana = [0, 1, 2, 3, 4, 5, 6],
     mesesAtivos = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
   } = schedule || {};
@@ -115,8 +115,8 @@ export function filterByOperatingSchedule(annualData, schedule) {
     const dayOfWeek = date.getUTCDay();
     const isOperatingDay = diasSemana.includes(dayOfWeek);
     const isOperatingHour = horaInicio <= horaFim
-      ? h.hour >= horaInicio && h.hour <= horaFim
-      : h.hour >= horaInicio || h.hour <= horaFim;
+      ? h.hour >= horaInicio && h.hour < horaFim
+      : h.hour >= horaInicio || h.hour < horaFim;
     return isOperatingDay && isOperatingHour && mesesAtivos.includes((h.month || 0) + 1);
   });
   

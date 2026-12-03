@@ -76,7 +76,9 @@ export default function ScheduleAndLocation({
     onOperatingScheduleChange({ ...operatingSchedule, mesesAtivos: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] });
   };
 
-  const hoursPerDay = operatingSchedule.horaFim - operatingSchedule.horaInicio + 1;
+  const hoursPerDay = operatingSchedule.horaInicio <= operatingSchedule.horaFim
+    ? operatingSchedule.horaFim - operatingSchedule.horaInicio
+    : (24 - operatingSchedule.horaInicio) + operatingSchedule.horaFim;
   const daysPerWeek = operatingSchedule.diasSemana.length;
   const hoursPerWeek = daysPerWeek * hoursPerDay;
 

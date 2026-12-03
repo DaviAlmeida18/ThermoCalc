@@ -86,3 +86,22 @@
     @apply bg-background text-foreground;
   }
 }
+
+/*
+ * Impressão: a interface usa contêineres roláveis para não ocupar a tela com
+ * 8.760 registros horários. O navegador, porém, imprime a altura limitada do
+ * contêiner e corta o conteúdo. As classes abaixo removem essa limitação
+ * somente no modo de impressão.
+ */
+@media print {
+  .print-expand {
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+
+  .print-avoid-break {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}

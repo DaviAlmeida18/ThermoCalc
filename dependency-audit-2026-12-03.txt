@@ -1,0 +1,57 @@
+Auditoria npm do ThermoCalc — 2026-12-03
+
+Comando: npm outdated --long
+Resultado: nem todas as bibliotecas estão na versão mais recente.
+
+Atualizações patch/minor disponíveis sem mudança de major observada:
+- @base44/sdk 0.8.63 -> 0.8.64
+- @base44/vite-plugin 1.0.55 -> 1.0.56
+- autoprefixer 10.7.0 -> 10.7.1
+- baseline-browser-mapping 2.11.39 -> 2.11.41
+- postcss 8.5.33 -> 8.5.34
+- tailwind-merge 3.7.1 -> 3.7.3
+
+Atualizações major disponíveis e não aplicadas por risco de compatibilidade:
+- React 18.3.1 -> 19.3.1
+- react-dom 18.3.1 -> 19.3.1
+- Vite 6.4.6 -> 8.4.1
+- react-router-dom 6.30.6 -> 7.18.7
+- Recharts 2.15.4 -> 3.11.3
+- Tailwind CSS 3.4.19 -> 4.3.5
+- TypeScript 5.9.3 -> 7.0.2
+- Zod 3.25.76 -> 4.6.7
+- date-fns 3.6.0 -> 4.4.0
+- react-day-picker 8.10.2 -> 10.0.2
+- react-leaflet 4.2.1 -> 5.0.0
+- @vitejs/plugin-react 4.7.0 -> 6.3.1
+
+npm audit --omit=dev:
+- 9 vulnerabilidades: 3 moderadas e 6 altas; 0 críticas.
+- @base44/sdk aparece como dependência direta e alcança socket.io-client/ws.
+- react-quill alcança quill com alerta XSS moderado.
+- react-router-dom/react-router aparecem em alertas de redirecionamento/ReDoS conforme o intervalo reportado pelo npm.
+- zod aparece com alerta de exaustão de memória para versões abaixo de 4.6.6.
+
+Ambiente de auditoria: Node v22.23.4, npm 10.9.9. npm ls --depth=0 não apontou pacotes extraneous ou invalid.
+
+Decisão: não atualizar automaticamente. O projeto continua compilando, passando lint e verify:thermal. Atualizações patch podem ser aplicadas em uma etapa controlada. Atualizações major e correções de segurança que exigem major devem ser testadas separadamente, preservando compatibilidade Windows/Base44.
+
+URLs dos avisos retornadas pelo npm:
+- https://github.com/advisories/GHSA-4943-9vgg-gr5r
+- https://github.com/advisories/GHSA-wrjc-x8rr-h8h6
+- https://github.com/advisories/GHSA-337j-9hxr-rhxg
+- https://github.com/advisories/GHSA-7m2v-44vx-v55w
+- https://github.com/advisories/GHSA-x8j4-g9rr-8j87
+- https://github.com/advisories/GHSA-37g9-w4hg-h9qr
+- https://github.com/advisories/GHSA-mrhx-c7xc-m3w5
+
+
+Resultado do lote conservador aplicado em 2026-12-03:
+
+Foi executado `npm update --save` dentro do projeto. O npm atualizou 38 pacotes e removeu 1 pacote, mantendo as dependências dentro das faixas major declaradas. O package.json e o package-lock.json foram atualizados; React permaneceu na série 18, Vite na série 6, React Router na série 6, Recharts na série 2, Tailwind na série 3 e Zod na série 3.
+
+Versões principais confirmadas após a atualização: @base44/sdk 0.8.64, @base44/vite-plugin 1.0.56, autoprefixer 10.7.1, baseline-browser-mapping 2.11.41, postcss 8.5.34, tailwind-merge 3.7.3, React 18.3.1, Vite 6.4.6, React Router DOM 6.30.6, Recharts 2.15.4, Tailwind CSS 3.4.19 e Zod 3.25.76.
+
+Validações pós-atualização: `npm run lint` passou; `npm run build` passou; `npm run verify:thermal` passou com 22 verificações; `npm ls --depth=0` não apontou pacotes extraneous ou invalid.
+
+O `npm audit --omit=dev` continua apontando 9 vulnerabilidades, sendo 3 moderadas e 6 altas. As correções sugeridas pelo npm exigem mudanças potencialmente incompatíveis, incluindo React Router 7, Zod 4, uma versão incompatível de react-quill ou alteração no pacote Base44. Portanto, não foi executado `npm audit fix --force`.

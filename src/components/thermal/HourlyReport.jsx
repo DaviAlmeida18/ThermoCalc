@@ -56,7 +56,7 @@ export default function HourlyReport({ resultados }) {
         </CardTitle>
       </CardHeader>
       <CardContent>
-        <div className="overflow-x-auto max-h-96 overflow-y-auto">
+        <div className="print-expand overflow-x-auto max-h-96 overflow-y-auto">
           <Table>
             <TableHeader className="sticky top-0 bg-white z-10">
               <TableRow>

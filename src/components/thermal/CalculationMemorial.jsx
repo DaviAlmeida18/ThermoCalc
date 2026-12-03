@@ -423,14 +423,14 @@ export default function CalculationMemorial({ resultados, params, showAllHours =
               size="sm" 
               variant="outline" 
               onClick={() => setExpandAllHours(!expandAllHours)}
-              className="w-full"
+              className="w-full print:hidden"
             >
               {expandAllHours ? 'Ocultar' : 'Mostrar'} Todas as {resultados.horario.length} Horas
             </Button>
           </div>
           
           {expandAllHours && (
-            <div className="max-h-96 overflow-y-auto space-y-2">
+            <div className="print-expand max-h-96 overflow-y-auto space-y-2">
               {resultados.horario.map((hora, idx) => (
                 <div key={idx} className="bg-white border rounded p-3 text-xs">
                   <div className="flex justify-between items-center mb-2">

@@ -42,21 +42,55 @@ export function criarModelo(eq, padroes = PADROES) {
 }
 export function calcularPonto(m, tj, Lc, nj = 1, modo = 'iso') {
   const phi = Math.max(0, m.phiFul(tj)), P = Math.max(0, m.pFul(tj));
-  const base = { tj, nj, Lc, phi, P };
-  if (!(Lc > 0)) return { ...base, X: 0, regime: 'desligado', carga: 0, energia: 0 };
+  // Abaixo ou na temperatura de conforto não há demanda de resfriamento.
+  // O corte é aplicado também ao fluxo horário, que pode conter cargas internas.
+  const cargaResfriamento = tj <= m.t0 ? 0 : Math.max(0, Lc);
+  const base = { tj, nj, Lc: cargaResfriamento, phi, P };
+  if (!(cargaResfriamento > 0)) return { ...base, X: 0, regime: 'desligado', carga: 0, energia: 0 };
   if (!m.variavel) {
-    if (Lc <= phi) { const X = phi > 0 ? Lc / phi : 0; const FPL = 1 - m.CD * (1 - X); return { ...base, X, FPL, regime: 'cíclico', carga: Lc * nj, energia: (X * P * nj) / FPL }; }
+    if (cargaResfriamento <= phi) { const X = phi > 0 ? cargaResfriamento / phi : 0; const FPL = 1 - m.CD * (1 - X); return { ...base, X, FPL, regime: 'cíclico', carga: cargaResfriamento * nj, energia: (X * P * nj) / FPL }; }
     return { ...base, X: 1, FPL: 1, regime: 'plena', carga: phi * nj, energia: P * nj };
   }
   const phiH = Math.max(0, m.phiHaf(tj)), PH = Math.max(0, m.pHaf(tj));
-  if (Lc <= phiH) { const X = phiH > 0 ? Lc / phiH : 0; const FPL = 1 - m.CD * (1 - X); return { ...base, X, FPL, regime: 'cíclico', carga: Lc * nj, energia: (X * PH * nj) / FPL }; }
-  if (Lc <= phi) {
-    const eer = modo === 'iso' ? (m.tb === m.tc ? m.eerB : m.eerC + ((m.eerB - m.eerC) / (m.tb - m.tc)) * (tj - m.tc)) : (phi - phiH === 0 ? phi / Math.max(P, 1) : (phiH / Math.max(PH, 1)) + (((phi / Math.max(P, 1)) - (phiH / Math.max(PH, 1))) * (Lc - phiH)) / (phi - phiH));
-    return { ...base, X: 1, FPL: 1, regime: 'modulando', carga: Lc * nj, energia: (Lc / Math.max(eer, 0.001)) * nj };
+  if (cargaResfriamento <= phiH) { const X = phiH > 0 ? cargaResfriamento / phiH : 0; const FPL = 1 - m.CD * (1 - X); return { ...base, X, FPL, regime: 'cíclico', carga: cargaResfriamento * nj, energia: (X * PH * nj) / FPL }; }
+  if (cargaResfriamento <= phi) {
+    const eer = modo === 'iso' ? (m.tb === m.tc ? m.eerB : m.eerC + ((m.eerB - m.eerC) / (m.tb - m.tc)) * (tj - m.tc)) : (phi - phiH === 0 ? phi / Math.max(P, 1) : (phiH / Math.max(PH, 1)) + (((phi / Math.max(P, 1)) - (phiH / Math.max(PH, 1))) * (cargaResfriamento - phiH)) / (phi - phiH));
+    return { ...base, X: 1, FPL: 1, regime: 'modulando', carga: cargaResfriamento * nj, energia: (cargaResfriamento / Math.max(eer, 0.001)) * nj };
   }
   return { ...base, X: 1, FPL: 1, regime: 'plena', carga: phi * nj, energia: P * nj };
 }
 function resumir(linhas) { const carga = linhas.reduce((s, r) => s + r.carga, 0); const energia = linhas.reduce((s, r) => s + r.energia, 0); const horasTotal = linhas.reduce((s, r) => s + r.nj, 0); const horasFuncionamento = linhas.filter(r => r.carga > 0).reduce((s, r) => s + r.nj, 0); return { CSTL: carga / 1000, CSEC: energia / 1000, CSPF: energia > 0 ? carga / energia : 0, horasTotal, horasFuncionamento }; }
-export function calcularBins(m, bins) { const linhas = (bins || []).filter(b => Number(b.horas ?? b.hours) > 0).map(b => calcularPonto(m, Number(b.tempMedia ?? b.temperature), m.carga(Number(b.tempMedia ?? b.temperature)), Number(b.horas ?? b.hours), 'iso')); return { linhas, resumo: resumir(linhas) }; }
-export function calcularHorario(m, horas) { const linhas = (horas || []).map(h => ({ temperature: n(h.temperature ?? h.temperaturaExterna), load: n(h.load ?? h.totais?.total) })).filter(h => Number.isFinite(h.temperature)).map(h => calcularPonto(m, h.temperature, Math.max(0, h.load || 0), 1, 'carga')); return { linhas, resumo: resumir(linhas) }; }
+export function calcularBins(m, bins, options = {}) {
+  const fatorCarga = Math.min(1, Math.max(0, Number(options.loadFactor ?? 1)));
+  const linhas = (bins || [])
+    .filter(b => Number(b.horas ?? b.hours) > 0)
+    .map(b => {
+      const temperatura = Number(b.tempMedia ?? b.temperature);
+      return calcularPonto(m, temperatura, m.carga(temperatura) * fatorCarga, Number(b.horas ?? b.hours), 'iso');
+    });
+  return { linhas, resumo: resumir(linhas) };
+}
+export function calcularHorario(m, horas, options = {}) {
+  const fatorCarga = Math.min(1, Math.max(0, Number(options.loadFactor ?? 1)));
+  const operatingSchedule = options.operatingSchedule || {};
+  const { horaInicio = 0, horaFim = 24, diasSemana = [0, 1, 2, 3, 4, 5, 6], mesesAtivos = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] } = operatingSchedule;
+  const isOperatingHour = (hour) => horaInicio <= horaFim
+    ? hour >= horaInicio && hour < horaFim
+    : hour >= horaInicio || hour < horaFim;
+  const isOperatingDay = (h) => {
+    const year = Number(h.year ?? h.ano ?? 2011);
+    const month = Number(h.month ?? h.mes ?? 0);
+    const day = Number(h.day ?? h.dia ?? 0);
+    const date = new Date(Date.UTC(year, month, day + 1));
+    const dayOfWeek = h.dayOfWeek ?? h.diaSemana;
+    return diasSemana.includes(Number.isInteger(dayOfWeek) ? dayOfWeek : date.getUTCDay())
+      && mesesAtivos.includes(Number.isFinite(month) ? month + 1 : date.getUTCMonth() + 1);
+  };
+  const linhas = (horas || [])
+    .filter(h => isOperatingHour(Number(h.hour ?? h.hora)) && isOperatingDay(h))
+    .map(h => ({ temperature: n(h.temperature ?? h.temperaturaExterna), load: n(h.load ?? h.totais?.total), hour: h.hour ?? h.hora, day: h.day ?? h.dia, month: h.month ?? h.mes, year: h.year ?? h.ano }))
+    .filter(h => Number.isFinite(h.temperature))
+    .map(h => ({ ...calcularPonto(m, h.temperature, Math.max(0, (h.load || 0) * fatorCarga), 1, 'carga'), hour: h.hour, day: h.day, month: h.month, year: h.year }));
+  return { linhas, resumo: resumir(linhas) };
+}
 export function adaptacaoPROPEE(m, resumo) { const potInstalada = m.p.pot35 / 1000; const horas = resumo.horasFuncionamento; const fu = horas > 0 && potInstalada > 0 ? resumo.CSEC / (potInstalada * horas) : 0; return { cop: m.p.cap35 / m.p.pot35, potInstalada, horas, fu, potMedia: potInstalada * fu }; }

@@ -1,0 +1,8 @@
+{
+  "routes": [
+    { "path": "/", "title": "Projetos" },
+    { "path": "/Projetos", "title": "Projetos" },
+    { "path": "/CargaTermica", "title": "Carga Térmica" },
+    { "path": "/Simulacao", "title": "Estúdio de Simulação" }
+  ]
+}

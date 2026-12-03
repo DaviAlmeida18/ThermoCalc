@@ -1,0 +1,69 @@
+diff --git a/src/lib/solAir.js b/src/lib/solAir.js
+new file mode 100644
+--- /dev/null
++++ b/src/lib/solAir.js
+@@
++// ASHRAE Fundamentals 2001, cap. 29, p. 29.15
++export const SOL_AIR_HO = 17; // W/(m²·K)
++export const LONGWAVE_HORIZONTAL_K = 4.0; // K, superfície horizontal exposta
++
++export function calculateSolAirTemperature(
++  externalTemp,
++  solarRadiation,
++  absorptance,
++  { horizontal = false } = {}
++) {
++  const Text = Number(externalTemp) || 0;
++  const I = Math.max(0, Number(solarRadiation) || 0);
++  const alpha = Math.max(0, Number(absorptance) || 0);
++  const longwave = horizontal ? LONGWAVE_HORIZONTAL_K : 0;
++  return Text + (alpha * I) / SOL_AIR_HO - longwave;
++}
++
+ diff --git a/src/components/thermal/ThermalCalculations.jsx b/src/components/thermal/ThermalCalculations.jsx
+@@
++import { calculateSolAirTemperature } from '../../lib/solAir';
++export { calculateSolAirTemperature } from '../../lib/solAir';
+@@
+-const H_EXTERNAL = 20;
+-... função antiga com emissividade e Δt_r=5 ...
++// H_EXTERNAL e a função antiga foram removidos.
+@@
+-const tempSolArTeto = calculateSolAirTemperature(tempExterna, roofRadiation, absorptance);
++const tempSolArTeto = calculateSolAirTemperature(
++  tempExterna,
++  roofRadiation,
++  absorptance,
++  { horizontal: Boolean(teto.incidencia_solar) }
++);
++
+ diff --git a/scripts/verify-thermal-fixes.mjs b/scripts/verify-thermal-fixes.mjs
+@@
++import { calculateSolAirTemperature } from '../src/lib/solAir.js';
+@@
++// Testes: parede, cobertura horizontal, noite, cobertura sombreada e continuidade.
++// Tolerância numérica: 0,05 °C.
++
+ diff --git a/src/components/thermal/CalculationMemorial.jsx b/src/components/thermal/CalculationMemorial.jsx
+@@
+-T_sol-ar = T_ext + (α × I / h_o) - (ε × Δt_r / h_o)
++T_sol-ar = T_ext + α × I / h_o - ε × ΔR / h_o
+@@
+-h_o = 20; Δt_r = 5 °C
++h_o = 17; ε·ΔR/h_o = 0 K para paredes e aproximadamente 4 K para cobertura horizontal exposta
++
+ diff --git a/src/components/thermal/ExportProjectReport.jsx b/src/components/thermal/ExportProjectReport.jsx
+@@
+-T_sol-ar = T_ext + (α × I / h_o) - (ε × ΔT_r / h_o)
++T_sol-ar = T_ext + α × I / h_o - ε × ΔR / h_o
+@@
+-h_o = 20; ΔT_r = 5
++h_o = 17; termo de onda longa = 0 K (vertical) ou aproximadamente 4 K (horizontal exposta)
++
+ diff --git a/src/components/thermal/MigrationPrompt.jsx b/src/components/thermal/MigrationPrompt.jsx
+@@
+-H_EXTERNAL = 20 W/m2K
++SOL_AIR_HO = 17 W/m2K
+@@
+-T_sa = T_ext + (alfa * I) / 20 - (0.9 * 5) / 20
++T_sa = T_ext + (alfa * I) / 17 - termo_onda_longa
